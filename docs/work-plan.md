@@ -2421,6 +2421,7 @@ Tracked live in the Claude task system. Snapshot of the order:
       191,885,615 and 191,986,632.
     - [x] The "before" figure was stormcentral's own sum (in use at the
       start + 921,600 per ConfigMap), not a measurement.
-    - [x] Installs since stormcentral#2051 read every key of the fill back.
+    - [x] 13 installs since stormcentral#2051 (12-16 to 12-29) read every key of the
+      fill back after the power cut: 0 missing, 0 changed.
     - [x] Fix: `WriteBehind::usage` flushes the layers before the walk. 1.45.3.
     - [ ] Control without the fix fails; full build passes; image requested.
