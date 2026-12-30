@@ -296,6 +296,14 @@ fastetcd_defrag_rewrite_last_before_bytes  # the file before and after it
 fastetcd_defrag_rewrite_last_after_bytes
 ```
 
+Bytes in use come from a walk of the whole file, so the figure is kept for
+at least 5 minutes (longer when a walk is slow). Each walk first writes the
+applied writes still held in RAM into the file, so it counts them; before
+1.45.3 it did not, and right after a crash restart, with the WAL's replay
+still in RAM, the store read tens of MB smaller than before the crash
+(#259). To check that a restart kept the data, read the keys back: bytes in
+use also fall when freed pages are reclaimed.
+
 A useful alert fires well before the alarm does:
 
 ```yaml

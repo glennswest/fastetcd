@@ -344,6 +344,11 @@ impl KvStore for WriteBehind {
     async fn usage(&self) -> StorageResult<StoreUsage> {
         // Opens an engine write transaction: keep it off the flush path.
         let _g = self.inner.flush_lock.lock().await;
+        // The engine counts only its own pages. Right after a start from a
+        // crash every write the WAL replayed is still in the layers, so
+        // the walk would miss them, and its result is kept for minutes
+        // (fastetcd#259).
+        self.flush_locked().await?;
         self.inner.base.usage().await
     }
 
@@ -588,6 +593,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let base: Arc<dyn KvStore> = Arc::new(RedbEngine::open(dir.path().join("db")).unwrap());
         (dir, WriteBehind::new(base, DEFAULT_MAX_BYTES))
+    }
+
+    /// fastetcd#259: bytes in use left out every write still in the layers.
+    #[tokio::test]
+    async fn usage_counts_the_writes_still_in_the_layers() {
+        let (_dir, s) = open();
+        let value = vec![7u8; 256 * 1024];
+        for i in 0..16u32 {
+            let mut b = WriteBatch::new();
+            b.put("t", &i.to_be_bytes(), &value);
+            s.commit(b, WriteOptions { sync: false }).await.unwrap();
+        }
+        assert!(s.stats().layer_bytes.load(Ordering::Relaxed) > 0, "nothing in the layers: nothing to prove");
+        let used = s.usage().await.unwrap().in_use_bytes;
+        assert!(used >= 16 * 256 * 1024, "{used} bytes in use after 4 MiB of commits");
     }
 
     /// An engine whose commits can be held until released.

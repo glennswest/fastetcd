@@ -58,6 +58,11 @@
 
 <!-- New unreleased changes go here -->
 
+## [v1.45.3] — 2026-12-29
+
+### Fixed
+- **fix:** Bytes in use (`etcd_mvcc_db_total_size_in_use_in_bytes`, `Status.dbSizeInUse`) count the applied writes still held in RAM (#259). The figure was a walk of the data file alone. After a kill or a power cut the first walk ran right after the raft WAL's replay, whose writes were not in the file yet, and its result was kept for at least 5 minutes, so the store seemed to have shrunk: stormcentral's large-etcd check read 205 → 168 MB and tombstoned 14.10 and 14.14. No key was lost: the three failed runs' logs show the WAL replaying to its last entry, and 14 later power cuts read back every key of the fill. A walk now writes those held writes into the file first (no fsync), as a checkpoint does. Tests: `in_use_after_kill` (real binary, killed with 40 values only in the WAL) and `usage_counts_the_writes_still_in_the_layers`. 04-disk-space.
+
 ## [v1.45.2] — 2026-11-26
 
 ### Added

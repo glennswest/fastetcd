@@ -2409,3 +2409,18 @@ Tracked live in the Claude task system. Snapshot of the order:
     #160 (item 130): stormcentral#1805. The proof form is right and
     1360ef9 logs the line on every start. Queued `--after
     stormcentral#1805` to re-ship with the same proof. Nothing to build.
+
+132. **#259 (P0): bytes in use fell across a power cut (14.10, 14.13-flowsdn,
+    14.14). No key was lost; the figure was wrong.**
+    - [x] The failed runs' logs (`bootlog/<install>/pods.log`): the data
+      file reopened at its last checkpoint, the WAL replayed to its last
+      entry (14.10: 3669 to 4330; 14.13: 4071 to 4548; 14.14: 8009 to 8364),
+      and the first in-use walk ran right after, before the replay was in the
+      file; it is then kept for minutes. Raft snapshots (the whole database):
+      14.10 200,366,246 bytes before the cut, 200,375,174 after; 14.13
+      191,885,615 and 191,986,632.
+    - [x] The "before" figure was stormcentral's own sum (in use at the
+      start + 921,600 per ConfigMap), not a measurement.
+    - [x] Installs since stormcentral#2051 read every key of the fill back.
+    - [x] Fix: `WriteBehind::usage` flushes the layers before the walk. 1.45.3.
+    - [ ] Control without the fix fails; full build passes; image requested.
